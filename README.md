@@ -76,7 +76,7 @@ Quick-commerce depends on fast, reliable delivery and repeat customers. This pro
 ## Tools Used
 
 - MySQL 8.0 and MySQL Workbench (import, schema, ER diagram, queries)
-- SQL: joins, aggregations, CASE logic, window functions
+- SQL: joins, aggregations, window functions
 - GitHub for version control
 
 ## Repository Structure
