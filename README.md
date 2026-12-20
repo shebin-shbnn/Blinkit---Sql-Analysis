@@ -1,101 +1,209 @@
-# Blinkit SQL Data Analysis
+# Blinkit SQL Data Analysis Project
 
-A MySQL analysis of Blinkit quick-commerce data covering products, orders and customers: how much revenue the orders generate, how reliable deliveries are, how customers pay, and which customers and products matter most.
+## Project Overview
 
-## Problem Statement
+This project focuses on analyzing Blinkit's sales, orders, products, and customer data using **MySQL**. The goal is to explore the dataset, answer business-related questions, identify useful patterns, and generate insights that can support better business decisions.
 
-Quick-commerce depends on fast, reliable delivery and repeat customers. This project uses SQL to answer business questions about:
-
-- the product catalogue (categories, prices, profit margins),
-- order performance (revenue, average order value, delivery status, payment methods),
-- customers (segments, top spenders), and
-- month-to-month revenue trends.
+The analysis covers product performance, sales revenue, customer behavior, order trends, delivery performance, and product-category performance.
 
 ## Dataset
 
-- **Source:** [Blinkit Sales Dataset on Kaggle](https://www.kaggle.com/datasets/akxiit/blinkit-sales-dataset)
-- **Tables:** `customers`, `orders`, `products`
-- **Size:** customers: 2,500 rows | orders: 1,061 rows | products: 268 rows
-- **Period covered:** March 2023 onward (see monthly revenue query)
+- **Source:** [Blinkit Sales Dataset – Kaggle](https://www.kaggle.com/datasets/akxiit/blinkit-sales-dataset)
+- **Database Name:** `blinkit`
+- **Total Customers:** 2,500
+- **Total Orders:** 1,061
+- **Product Records:** 268 product IDs
+- **Total Quantity Sold:** 2,117 units
 
-## Schema
+The project uses four related tables from the same Blinkit dataset:
 
-![ER diagram](er_diagram.png)
+1. `customers`
+2. `orders`
+3. `products`
+4. `order_items`
 
-**customers** — `customer_id` (PK), customer_name, email, phone, address, area, pincode, registration_date, customer_segment, total_orders, avg_order_value
+## Database Schema
 
-**orders** — `order_id` (PK), `customer_id` (FK → customers), order_date, delivery_status, order_total, payment_method, delivery_partner_id, store_id, promised_time, actual_time
+The four tables are connected through primary and foreign key relationships.
 
-**products** — `product_id` (PK), product_name, category, brand, price, mrp, margin_percentage, shelf_life_days, min_stock_level, max_stock_level
-
-`customers` and `orders` are linked through `customer_id`. `products` is a standalone reference table: the dataset has no order-items table, so products cannot be linked to individual orders.
-
-## Data Cleaning
-
-**customers (2,500 records)**
-- Checked for missing values: none found.
-- Checked for duplicate `customer_id` values: none found.
-- Checked for identical customer records: none found.
-- Phone numbers passed a format check.
-- Converted `registration_date` to the `DATE` data type.
-- Found 4 repeated email addresses. They belong to different customer IDs with different details, so they were kept rather than deleted.
-
-**orders**
-- Changed `order_date` from `DATETIME` to `DATE`.
-- Changed `promised_time` and `actual_time` from `DATETIME` to `TIME`, so delivery delays could be calculated in minutes.
-
-**Constraints (all tables)**
-- Added a primary key to each table: `customers.customer_id`, `orders.order_id` and `products.product_id`.
-- Added a foreign key from `orders.customer_id` to `customers.customer_id`, so every order must belong to an existing customer.
-
-## Analysis (queries.sql)
-
-15 queries, each with a business question in a comment above it:
-
-| Level | Topics |
+| Table | Description |
 |---|---|
-| Basic | COUNT, SUM, AVG, GROUP BY, ORDER BY, LIMIT |
-| Intermediate | INNER JOIN, GROUP BY with aggregates, time calculations |
-| Advanced | Window functions (LAG) for month-over-month revenue |
+| `customers` | Contains customer information and customer segments. |
+| `orders` | Contains order dates, order totals, payment methods, and delivery information. |
+| `products` | Contains product details, categories, prices, and margin percentages. |
+| `order_items` | Contains product-level details for each order, including quantity and unit price. |
 
-## Key Findings
+### Table Relationships
 
-1. **Revenue and order value:** 1,061 orders generated ₹2,363,299.50 in revenue, an average order value of about ₹2,227.
-2. **Delivery performance:** 69.8% of orders (741) are on time, 20.9% (222) are slightly delayed and 9.2% (98) are significantly delayed, so about 30% of orders arrive late.
-3. **Payments are evenly split:** Card (₹632,203, 26.8%) and Cash (₹629,978, 26.7%) lead, followed by UPI (23.9%) and Wallet (22.7%). Cash is still about a quarter of revenue.
-4. **Most customers have not ordered:** there are 2,500 customers but only 1,061 orders, so at least 1,439 customers have no order. Customers are spread almost evenly across Regular (639), Premium (633), New (628) and Inactive (600) segments.
-5. **Revenue is volatile month to month:** it peaked in December 2023 (₹138,020) and September 2023 (₹132,979) and dropped to ₹99,149 in January 2024. March 2023 is the lowest month at ₹62,353 with only 28 orders.
-6. **Margins:** frozen and instant products (Frozen Biryani, Frozen Pizza, Frozen Vegetables, Ice Cream, Instant Noodles) earn the highest margin at 40%, while snacks such as chips, biscuits and chocolates earn 35%.
+- `customers.customer_id` → `orders.customer_id`
+- `orders.order_id` → `order_items.order_id`
+- `products.product_id` → `order_items.product_id`
 
-## Recommendations
+The `order_items` table uses a composite primary key consisting of `order_id` and `product_id`.
 
-1. **Reduce late deliveries.** About 30% of orders are late. Break delays down by delivery partner and store to find where they come from.
-2. **Re-engage customers who have not ordered.** Target the 600 Inactive and the New customers with offers to turn registered users into buyers.
-3. **Plan for peaks and push high-margin items.** Stock up and run promotions ahead of the September and December peaks, and feature the 40%-margin frozen and instant products in bundles.
+## Data Cleaning and Preparation
+
+Data quality checks and preparation were performed using MySQL.
+
+### Customers Table
+- Checked for missing values; none were found.
+- Checked for duplicate customer IDs; none were found.
+- Checked for identical customer records; none were found.
+- Verified phone number formats.
+- Converted `registration_date` to the `DATE` data type.
+- Identified four repeated email addresses. These belonged to different customer IDs with different customer details, so they were retained.
+
+### Orders Table
+- Created an `orders_backup` table before making changes.
+- Converted `order_date` from `DATETIME` to `DATE`.
+- Converted `promised_time` and `actual_time` from `DATETIME` to `TIME` to support delivery-time analysis.
+- Established a foreign key relationship between `orders` and `customers`.
+
+### Products Table
+- Established `product_id` as the primary key.
+
+### Order Items Table
+- Checked for duplicate combinations of `order_id` and `product_id`; none were found.
+- Created a composite primary key using `order_id` and `product_id`.
+- Established foreign key relationships with the `orders` and `products` tables.
+
+## Business Questions
+
+A total of **21 SQL questions** were explored to understand the business performance.
+
+### Product Analysis
+1. What is the total number of unique products?
+2. How many products are available in each category?
+3. What is the average product price for each category?
+4. What are the top 10 most expensive products?
+5. Which products have the highest profit margin?
+
+### Order and Revenue Analysis
+6. What is the total number of unique orders?
+7. What is the total revenue generated?
+8. What is the average order value (AOV)?
+9. How many orders fall under each delivery status?
+10. What is the revenue generated by each payment method?
+
+### Customer Analysis
+11. How many customers belong to each customer segment?
+12. Which customer segment has the highest average order value?
+13. Who are the top 10 customers based on total spending?
+
+### Delivery and Sales Trend Analysis
+14. What is the average difference between promised and actual delivery time?
+15. How does revenue change month over month?
+
+### Product-Level Sales Analysis
+16. Which products generate the highest total sales revenue?
+17. Which products have the highest quantities sold?
+18. Which product categories generate the highest total revenue?
+19. What is the total quantity of products sold?
+20. What is the average number of items per order?
+21. Which product categories are purchased most frequently?
+
+## Key Findings and Business Insights
+
+### 1. Product and Category Performance
+- The dataset contains 268 product IDs.
+- Dairy & Breakfast and Fruits & Vegetables have the highest number of products among the categories, with 7 products each.
+- Pharmacy has the highest average product price, at approximately ₹599.
+- Several frozen and instant-food products have profit margins of 40%.
+
+### 2. Order and Revenue Performance
+- Total orders: **1,061**
+- Total order-level revenue: **₹2,363,299.50**
+- Average order value: **₹2,227.43**
+- Approximately 30% of orders fall into delayed delivery categories.
+
+### 3. Customer Insights
+- The customer base consists of 2,500 records across four segments: Regular, Premium, New, and Inactive.
+- The top 10 customers generated approximately ₹94,537 in spending.
+- The average order value across customer segments is relatively similar, ranging from approximately ₹1,089 to ₹1,117.
+
+### 4. Product-Level Sales Insights
+- Total quantity sold: **2,117 units**.
+- The average number of items per order is approximately **2**.
+- Dairy & Breakfast, Pharmacy, and Fruits & Vegetables are among the leading categories in product-level revenue.
+- Dairy & Breakfast recorded the highest category quantity, with 250 units sold.
+- Pharmacy generated strong product-level revenue despite having only 3 products in the dataset.
+
+### 5. Sales Trends
+- December 2023 recorded the highest monthly revenue, at approximately ₹138,020.
+- March 2023 recorded the lowest monthly revenue, at approximately ₹62,353.
+- Monthly revenue shows noticeable fluctuations during the analysis period.
+
+## Business Recommendations
+
+Based on the analysis, the following actions could be considered:
+
+1. **Improve product-category performance:** Promote high-margin frozen and instant-food products through bundles and offers with popular categories.
+2. **Improve delivery performance:** Investigate delayed orders by delivery partner, store, and area to identify possible causes.
+3. **Increase customer engagement:** Consider targeted first-order offers and re-engagement campaigns for customers who have not placed orders.
+4. **Increase basket size:** Introduce product bundles and cross-selling offers to encourage customers to purchase more items per order.
+5. **Monitor monthly sales:** Track monthly revenue changes and investigate periods with significant increases or decreases.
+
+## SQL Concepts and Techniques Used
+
+- `SELECT`, `WHERE`, `ORDER BY`
+- Aggregate functions: `COUNT()`, `SUM()`, `AVG()`, `MAX()`
+- `GROUP BY` and `HAVING`
+- `INNER JOIN` and table relationships
+- Subqueries
+- `COUNT(DISTINCT)`
+- Date and time functions
+- `TIMEDIFF()` and `TIME_TO_SEC()`
+- Primary keys and foreign keys
+- Composite primary keys
+- Data type conversion
+- Data quality checks
 
 ## Tools Used
 
-- MySQL 8.0 and MySQL Workbench (import, schema, ER diagram, queries)
+MySQL 8.0 and MySQL Workbench (import, schema, ER diagram, queries)
+
 - SQL: joins, aggregations, window functions
 - GitHub for version control
 
-## Repository Structure
 
-```
+## Project Files
+
+```text
+Blinkit-SQL-Data-Analysis/
+│
 ├── README.md
-├── data/               # CSV files (or a link to them)
-├── schema.sql          # table definitions
-├── queries.sql         # all analysis queries
-└── er_diagram.png      # schema diagram
+├── data/
+│   └── (Dataset files, if included)
+├── schema.sql
+├── queries.sql
+└── er_diagram.png
 ```
 
-## How to Run
+The SQL query file contains the 21 business questions and their corresponding queries. The ER diagram illustrates the relationships between the four tables.
 
-1. Create a database: `CREATE DATABASE blinkit;`
-2. Run `schema.sql` to create the tables.
-3. Import the CSV files from `data/` into the matching tables (Workbench Table Data Import Wizard).
-4. Run `queries.sql`.
+## How to Use This Project
 
-## Author
+1. Download the dataset from the Kaggle source linked above.
+2. Open MySQL Workbench.
+3. Create a database named `blinkit`.
+4. Import the dataset tables into the database.
+5. Run the SQL queries from `queries.sql`.
+6. Refer to the ER diagram to understand the table relationships.
 
-Muhammed Shebin P · [GitHub](https://github.com/shebin-shbnn)
+## Limitations
+
+- Product names are repeated across different product IDs, so product-level analysis should use product IDs where appropriate.
+- Order-level revenue from `orders.order_total` and item-level revenue calculated using `order_items.quantity * order_items.unit_price` represent different calculations and should not be treated as interchangeable.
+- The dataset does not explicitly specify a currency field; ₹ is used when presenting the monetary results in this README.
+
+## Conclusion
+
+This project demonstrates how SQL can be used to clean, organize, analyze, and interpret business data. By working with four related tables and answering 21 business questions, the analysis provides insights into sales performance, product categories, customer behavior, and delivery operations.
+
+The project also strengthened my practical understanding of relational database design, data cleaning, joins, aggregate functions, and business-oriented SQL analysis.
+
+---
+
+**Author:** Muhammed Shebin P  
+**Role:** Data Analytics Student – Route Upskill Academy  
+**GitHub:** [shebin-shbnn](https://github.com/shebin-shbnn)
