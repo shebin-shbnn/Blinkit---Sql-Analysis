@@ -1,5 +1,5 @@
 
--- Blinkit SQL Data Analysis Project – 15 Questions
+-- Blinkit SQL Data Analysis Project – 21 Questions
 
 
 -- Section 1: Product Analysis
